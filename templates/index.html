@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>E-Commerce Database Manager</title>
+    <style>
+        /* ... (Keep your previous CSS) ... */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', sans-serif; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 20px; }
+        .container { max-width: 1200px; margin: 0 auto; background: white; border-radius: 15px; padding: 30px; box-shadow: 0 10px 40px rgba(0,0,0,0.2); }
+        h1 { color: #667eea; margin-bottom: 30px; text-align: center; }
+        h2 { color: #764ba2; margin: 20px 0 10px; border-bottom: 2px solid #667eea; padding-bottom: 5px; }
+        form { background: #f8f9fa; padding: 20px; border-radius: 10px; margin-bottom: 20px; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; align-items: end; }
+        input, select { width: 100%; padding: 10px; border: 2px solid #ddd; border-radius: 5px; }
+        button { background: #667eea; color: white; padding: 10px 20px; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; height: 42px; }
+        button:hover { background: #764ba2; }
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #ddd; vertical-align: top; }
+        th { background: #667eea; color: white; }
+        .badge { display: inline-block; background: #e2e8f0; padding: 2px 8px; border-radius: 12px; font-size: 0.85em; margin-right: 5px; margin-bottom: 2px; }
+        .review-item { font-size: 0.9em; border-left: 3px solid #667eea; padding-left: 8px; margin-bottom: 5px; }
+
+        
+        /* ... (Keep your other CSS) ... */
+
+        /* BETTER TABLE STYLING */
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; table-layout: fixed; /* Fixes column widths */ }
+        
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #ddd; vertical-align: top; word-wrap: break-word; }
+        
+        /* Specific Column Widths */
+        th:nth-child(1) { width: 18%; } /* Product Name */
+        th:nth-child(2) { width: 12%; } /* Category */
+        th:nth-child(3) { width: 8%; }  /* Price */
+        th:nth-child(4) { width: 15%; } /* Tags */
+        th:nth-child(5) { width: 37%; } /* Reviews - WIDEST */
+        th:nth-child(6) { width: 10%; } /* Actions */
+
+        th { background: #667eea; color: white; }
+        
+        /* REVIEW STYLING */
+        .review-item { font-size: 0.85em; border-left: 3px solid #667eea; padding-left: 8px; margin-bottom: 6px; background: #f8f9fa; padding: 5px; border-radius: 0 4px 4px 0; }
+
+        /* MINI DELETE BUTTON */
+        .btn-delete {
+            background-color: #ff4757;
+            color: white;
+            border: none;
+            padding: 4px 8px; /* Much smaller padding */
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.8rem; /* Smaller font */
+            transition: background 0.2s;
+            width: auto; /* Prevent full width */
+            display: inline-block;
+        }
+        .btn-delete:hover { background-color: #d63031; }
+
+                /* DASHBOARD STATS */
+        .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; margin-bottom: 30px; }
+        .stat-card { background: white; padding: 20px; border-radius: 10px; border-left: 5px solid #667eea; box-shadow: 0 4px 15px rgba(0,0,0,0.05); text-align: center; }
+        .stat-card h3 { font-size: 0.9em; color: #636e72; margin-bottom: 5px; text-transform: uppercase; letter-spacing: 1px; }
+        .stat-card .value { font-size: 2em; font-weight: bold; color: #2d3436; }
+        .stat-card.blue { border-left-color: #0984e3; }
+        .stat-card.green { border-left-color: #00b894; }
+        .stat-card.purple { border-left-color: #6c5ce7; }
+        .stat-card.orange { border-left-color: #e17055; }
+
+    </style>
+
+
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🛒 Full E-Commerce Manager</h1>
+
+                <!-- STATISTICS DASHBOARD -->
+        <div class="stats-grid">
+            <div class="stat-card blue">
+                <h3>Total Products</h3>
+                <div class="value">{{ stats.total_products }}</div>
+            </div>
+            <div class="stat-card green">
+                <h3>Inventory Value</h3>
+                <div class="value">${{ "{:,.2f}".format(stats.total_value) }}</div>
+            </div>
+            <div class="stat-card purple">
+                <h3>Average Price</h3>
+                <div class="value">${{ "{:,.2f}".format(stats.avg_price) }}</div>
+            </div>
+            <div class="stat-card orange">
+                <h3>Total Reviews</h3>
+                <div class="value">{{ stats.total_reviews }}</div>
+            </div>
+        </div>
+        <!-- END STATISTICS -->
+
+
+         <!-- NEW NAVIGATION BAR -->
+        <div style="text-align: right; margin-bottom: 20px;">
+            <a href="/sql_runner" style="text-decoration: none;">
+                <button style="background: #2d3436; border: 2px solid #2d3436;">
+                    ⚡ Open SQL Runner
+                </button>
+            </a>
+        </div>
+        <!-- END NEW NAVIGATION BAR -->
+
+        <!-- Row 1: Categories and Tags -->
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+            <div>
+                <h2>➕ Create Category</h2>
+                <form method="POST" action="/add_category">
+                    <input type="text" name="category_name" placeholder="Category Name" required>
+                    <button type="submit">Add</button>
+                </form>
+            </div>
+            <div>
+                <h2>🏷️ Create Tag</h2>
+                <form method="POST" action="/add_tag">
+                    <input type="text" name="tag_name" placeholder="Tag Name (e.g. Sale, New)" required>
+                    <button type="submit">Add Tag</button>
+                </form>
+            </div>
+        </div>
+
+        <h2>📦 Add New Product</h2>
+        <form method="POST" action="/add_product">
+            <input type="text" name="title" placeholder="Product Title" required>
+            <input type="number" step="0.01" name="price" placeholder="Price" required>
+            <select name="category_id" required>
+                <option value="">-- Select Category --</option>
+                {% for cat in categories %}
+                <option value="{{ cat.id }}">{{ cat.name }}</option>
+                {% endfor %}
+            </select>
+            <button type="submit">Create Product</button>
+        </form>
+
+        <!-- Actions Row -->
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+            <div>
+                <h2>🔗 Assign Tag to Product</h2>
+                <form method="POST" action="/assign_tag">
+                    <select name="product_id" required>
+                        <option value="">-- Select Product --</option>
+                        {% for p in products %}
+                        <option value="{{ p.id }}">{{ p.title }}</option>
+                        {% endfor %}
+                    </select>
+                    <select name="tag_id" required>
+                        <option value="">-- Select Tag --</option>
+                        {% for t in tags %}
+                        <option value="{{ t.id }}">{{ t.name }}</option>
+                        {% endfor %}
+                    </select>
+                    <button type="submit">Assign</button>
+                </form>
+            </div>
+            <div>
+                <h2>⭐ Write Review</h2>
+                <form method="POST" action="/add_review">
+                    <select name="product_id" required>
+                        <option value="">-- Select Product --</option>
+                        {% for p in products %}
+                        <option value="{{ p.id }}">{{ p.title }}</option>
+                        {% endfor %}
+                    </select>
+                    <input type="number" name="rating" min="1" max="5" placeholder="Stars (1-5)" required>
+                    <input type="text" name="comment" placeholder="Comment" required>
+                    <button type="submit">Post Review</button>
+                </form>
+            </div>
+        </div>
+
+                <h2>📊 Product Inventory</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Product</th>
+                    <th>Category</th>
+                    <th>Price</th>
+                    <th>Tags</th>
+                    <th>Customer Reviews</th>
+                    <th>Actions</th> <!-- NEW COLUMN -->
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in products %}
+                <tr>
+                    <td><strong>{{ p.title }}</strong></td>
+                    <td>{{ p.category.name }}</td>
+                    <td>${{ p.price }}</td>
+                    <td>
+                        {% if p.tags %}
+                            {% for tag in p.tags %}
+                            <span class="badge">{{ tag.name }}</span>
+                            {% endfor %}
+                        {% else %}
+                            <span style="color: #999;">No tags</span>
+                        {% endif %}
+                    </td>
+                                        <td>
+                        {% if p.reviews|length > 0 %}
+                            {% for review in p.reviews %}
+                            <div class="review-item">
+                                <!-- Display Stars -->
+                                <span style="color: #f1c40f;">
+                                    {{ "★" * review.rating }}{{ "☆" * (5 - review.rating) }}
+                                </span>
+                                <!-- Display Comment -->
+                                <span style="color: #2d3436; font-style: italic;">
+                                    "{{ review.comment }}"
+                                </span>
+                            </div>
+                            {% endfor %}
+                        {% else %}
+                            <span style="color: #b2bec3; font-size: 0.9em;">
+                                <i>No reviews yet</i>
+                            </span>
+                        {% endif %}
+                    </td>
+
+                    
+                    <!-- NEW DELETE BUTTON -->
+                    <td style="text-align: center; vertical-align: middle;">
+                        <form method="POST" action="/delete_product/{{ p.id }}" onsubmit="return confirm('Delete {{ p.title }}?');" style="margin: 0; padding: 0; background: none; display: inline;">
+                            <button type="submit" class="btn-delete">
+                                🗑️
+                            </button>
+                        </form>
+                    </td>
+
+                    
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+    </div>
+</body>
+</html>
